@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>百分比計算器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #1a1a2e;
+      font-size: 1.5rem;
+      margin-bottom: 24px;
+    }
+
+    .groups-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .group {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .group-title {
+      font-weight: 600;
+      color: #333;
+      font-size: 0.95rem;
+    }
+
+    .btn-remove-group {
+      background: none;
+      border: none;
+      color: #aaa;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .btn-remove-group:hover { color: #e55; background: #fff0f0; }
+
+    .total-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .total-row label {
+      font-size: 0.85rem;
+      color: #555;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    input[type="date"] {
+      border: 1px solid #dde;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fff;
+    }
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    input[type="date"]:focus { border-color: #6c63ff; box-shadow: 0 0 0 2px #ede9ff; }
+    input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .meta-row label {
+      font-size: 0.85rem;
+      color: #555;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    /* column headers */
+    .col-headers {
+      display: grid;
+      grid-template-columns: 0.9fr 1fr 22px 1fr 26px;
+      gap: 6px;
+      margin-bottom: 4px;
+      padding: 0 2px;
+    }
+    .col-headers span {
+      font-size: 0.75rem;
+      color: #aaa;
+      text-align: center;
+    }
+
+    .items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 0.9fr 1fr 22px 1fr 26px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .arrow-icon {
+      text-align: center;
+      color: #bbb;
+      font-size: 0.8rem;
+      user-select: none;
+    }
+
+    .item-row input.num-input { }
+    .item-row input.pct-input { }
+    .item-row input.computed {
+      background: #f8f7ff;
+      color: #6c63ff;
+      font-weight: 500;
+    }
+    .item-row input.over-100 {
+      background: #fff8f0;
+      color: #e07a00;
+      font-weight: 500;
+    }
+
+    .btn-remove-item {
+      background: none;
+      border: none;
+      color: #ccc;
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 4px 4px;
+      border-radius: 4px;
+      transition: color 0.2s, background 0.2s;
+      text-align: center;
+    }
+    .btn-remove-item:hover { color: #e55; background: #fff0f0; }
+
+    .btn-add-item {
+      margin-top: 10px;
+      background: none;
+      border: 1px dashed #c0b8ff;
+      color: #6c63ff;
+      border-radius: 8px;
+      padding: 7px;
+      width: 100%;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.2s;
+    }
+    .btn-add-item:hover { background: #f3f1ff; }
+
+    /* bottom info area */
+    .info-area {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .info-row.numbers-sum {
+      background: #f3f1ff;
+      border: 1px solid #ddd9ff;
+    }
+
+    .info-row.alloc-sum {
+      background: #f5f5f5;
+      border: 1px solid #eee;
+    }
+
+    .info-label { color: #666; }
+
+    .info-value {
+      font-weight: 700;
+      color: #333;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-row.numbers-sum .info-value { color: #6c63ff; }
+
+    .btn-copy {
+      background: #6c63ff;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-copy:hover { background: #554fd8; }
+    .btn-copy.copied { background: #30a87a; }
+
+    .alloc-pct { color: #888; font-weight: 500; font-size: 0.8rem; }
+    .alloc-pct.warning { color: #e07a00; }
+
+    .btn-add-group {
+      max-width: 600px;
+      margin: 0 auto;
+      display: block;
+      background: #6c63ff;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      width: 100%;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-add-group:hover { background: #554fd8; }
+
+    .hint {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #aaa;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>百分比計算器</h1>
+<p class="hint">輸入數字 → 自動算百分比 ／ 輸入百分比 → 自動算數字（雙向換算）</p>
+
+<div class="groups-container" id="groupsContainer"></div>
+
+<br>
+<button class="btn-add-group" onclick="addGroup()">＋ 新增一組總額</button>
+
+<script>
+  let groupCount = 0;
+  // prevent re-entrant updates when we programmatically set input values
+  let updating = false;
+
+  function addGroup() {
+    groupCount++;
+    const id = `g${Date.now()}`;
+    const container = document.getElementById('groupsContainer');
+
+    const div = document.createElement('div');
+    div.className = 'group';
+    div.id = id;
+    div.innerHTML = `
+      <div class="group-header">
+        <span class="group-title">第 ${groupCount} 組</span>
+        <button class="btn-remove-group" onclick="removeGroup('${id}')" title="移除此組">✕</button>
+      </div>
+      <div class="meta-row">
+        <label>日期：</label>
+        <input type="date" class="date-input" />
+      </div>
+      <div class="total-row">
+        <label>總額：</label>
+        <input type="number" class="total-input" placeholder="輸入總額（可從下方加總複製）" oninput="recalcFromTotal('${id}')" />
+      </div>
+      <div class="col-headers">
+        <span>名稱</span>
+        <span>數字</span>
+        <span></span>
+        <span>百分比 %</span>
+        <span></span>
+      </div>
+      <div class="items-list" id="items-${id}"></div>
+      <button class="btn-add-item" onclick="addItem('${id}')">＋ 新增一列</button>
+      <div class="info-area">
+        <div class="info-row numbers-sum">
+          <span class="info-label">所有數字加總（可貼入總額）</span>
+          <span class="info-value">
+            <span id="numsum-${id}">—</span>
+            <button class="btn-copy" id="copybtn-${id}" onclick="copySum('${id}')" style="display:none">複製</button>
+          </span>
+        </div>
+        <div class="info-row alloc-sum">
+          <span class="info-label">已分配總計</span>
+          <span class="info-value">
+            <span id="allocsum-${id}">—</span>
+            <span class="alloc-pct" id="allocpct-${id}"></span>
+          </span>
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+    addItem(id);
+    addItem(id);
+  }
+
+  function addItem(groupId) {
+    const list = document.getElementById(`items-${groupId}`);
+    const itemId = `i${Date.now()}${Math.floor(Math.random()*10000)}`;
+
+    const row = document.createElement('div');
+    row.className = 'item-row';
+    row.id = itemId;
+    row.innerHTML = `
+      <input type="text" class="name-input" placeholder="名稱（選填）" />
+      <input type="number" class="num-input" placeholder="數字" />
+      <div class="arrow-icon">⇄</div>
+      <input type="number" class="pct-input" placeholder="%" step="any" />
+      <button class="btn-remove-item" onclick="removeItem('${itemId}','${groupId}')" title="移除">✕</button>
+    `;
+    list.appendChild(row);
+
+    const numInput = row.querySelector('.num-input');
+    const pctInput = row.querySelector('.pct-input');
+
+    numInput.addEventListener('input', () => {
+      if (updating) return;
+      updating = true;
+      const group = document.getElementById(groupId);
+      const total = parseFloat(group.querySelector('.total-input').value);
+      const val = parseFloat(numInput.value);
+      if (!isNaN(val) && !isNaN(total) && total !== 0) {
+        pctInput.value = parseFloat(((val / total) * 100).toFixed(6));
+        pctInput.className = 'pct-input computed' + (val / total > 1 ? ' over-100' : '');
+      } else {
+        pctInput.value = '';
+        pctInput.className = 'pct-input';
+      }
+      numInput.className = 'num-input';
+      updating = false;
+      recalc(groupId);
+    });
+
+    pctInput.addEventListener('input', () => {
+      if (updating) return;
+      updating = true;
+      const group = document.getElementById(groupId);
+      const total = parseFloat(group.querySelector('.total-input').value);
+      const pct = parseFloat(pctInput.value);
+      if (!isNaN(pct) && !isNaN(total) && total !== 0) {
+        const computed = parseFloat(((pct / 100) * total).toFixed(6));
+        numInput.value = computed;
+        numInput.className = 'num-input computed' + (pct > 100 ? ' over-100' : '');
+        pctInput.className = 'pct-input' + (pct > 100 ? ' over-100' : '');
+      } else {
+        numInput.value = '';
+        numInput.className = 'num-input';
+        pctInput.className = 'pct-input';
+      }
+      updating = false;
+      recalc(groupId);
+    });
+  }
+
+  function removeItem(itemId, groupId) {
+    document.getElementById(itemId)?.remove();
+    recalc(groupId);
+  }
+
+  function removeGroup(groupId) {
+    document.getElementById(groupId)?.remove();
+  }
+
+  function recalcFromTotal(groupId) {
+    const group = document.getElementById(groupId);
+    const total = parseFloat(group.querySelector('.total-input').value);
+    group.querySelectorAll('.item-row').forEach(row => {
+      const numInput = row.querySelector('.num-input');
+      const pctInput = row.querySelector('.pct-input');
+      const numVal = parseFloat(numInput.value);
+      const pctVal = parseFloat(pctInput.value);
+      if (!isNaN(total) && total !== 0) {
+        if (!isNaN(numVal)) {
+          // num is the source → update pct
+          pctInput.value = parseFloat(((numVal / total) * 100).toFixed(6));
+          pctInput.className = 'pct-input computed' + (numVal / total > 1 ? ' over-100' : '');
+          numInput.className = 'num-input';
+        } else if (!isNaN(pctVal)) {
+          // pct is the source → update num
+          numInput.value = parseFloat(((pctVal / 100) * total).toFixed(6));
+          numInput.className = 'num-input computed' + (pctVal > 100 ? ' over-100' : '');
+          pctInput.className = 'pct-input' + (pctVal > 100 ? ' over-100' : '');
+        }
+      } else {
+        // total cleared → clear computed fields
+        if (pctInput.classList.contains('computed')) { pctInput.value = ''; pctInput.className = 'pct-input'; }
+        if (numInput.classList.contains('computed')) { numInput.value = ''; numInput.className = 'num-input'; }
+      }
+    });
+    recalc(groupId);
+  }
+
+  function recalc(groupId) {
+    const group = document.getElementById(groupId);
+    const total = parseFloat(group.querySelector('.total-input').value);
+    const rows = group.querySelectorAll('.item-row');
+
+    let numSum = 0;
+    let numSumValid = false;
+    let allocSum = 0;
+
+    rows.forEach(row => {
+      const numVal = parseFloat(row.querySelector('.num-input').value);
+      if (!isNaN(numVal)) {
+        numSum += numVal;
+        numSumValid = true;
+        if (!isNaN(total) && total !== 0) allocSum += numVal;
+      }
+    });
+
+    // numbers sum box
+    const numSumEl = document.getElementById(`numsum-${groupId}`);
+    const copyBtn = document.getElementById(`copybtn-${groupId}`);
+    if (numSumValid) {
+      numSumEl.textContent = numSum.toLocaleString('zh-TW', { maximumFractionDigits: 6 });
+      copyBtn.style.display = '';
+      copyBtn.dataset.value = numSum;
+    } else {
+      numSumEl.textContent = '—';
+      copyBtn.style.display = 'none';
+    }
+
+    // alloc sum box
+    const allocEl = document.getElementById(`allocsum-${groupId}`);
+    const allocPctEl = document.getElementById(`allocpct-${groupId}`);
+    if (!isNaN(total) && total !== 0 && numSumValid) {
+      allocEl.textContent = allocSum.toLocaleString('zh-TW', { maximumFractionDigits: 6 });
+      const pct = (allocSum / total) * 100;
+      allocPctEl.textContent = `（${pct.toFixed(2)}%）`;
+      allocPctEl.className = 'alloc-pct' + (pct > 100 ? ' warning' : '');
+    } else {
+      allocEl.textContent = '—';
+      allocPctEl.textContent = '';
+    }
+  }
+
+  function copySum(groupId) {
+    const btn = document.getElementById(`copybtn-${groupId}`);
+    const val = btn.dataset.value;
+    navigator.clipboard.writeText(val).then(() => {
+      btn.textContent = '已複製！';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = '複製';
+        btn.classList.remove('copied');
+      }, 1500);
+    });
+  }
+
+  addGroup();
+</script>
+</body>
+</html>
